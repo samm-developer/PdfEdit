@@ -147,22 +147,51 @@ const PdfEditor = ({ pdfData, fileName, onBack }) => {
     return lines;
   };
 
+  // Insert bullet separators into concatenated contact info (e.g. number+email+url)
+  const insertContactBullets = (str) => {
+    if (!str || str.includes(' • ') || str.includes(' · ')) return str;
+    return str
+      .replace(/(\d{10})(?=[a-zA-Z])/g, '$1 • ')
+      .replace(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(?=https?)/gi, '$1 • ')
+      .replace(/([^\s •·])(?=https?:\/\/)/g, '$1 • ');
+  };
+
   // Merge array of items on the same line into one editable block
   const mergeLine = (items, lineIndex) => {
     items.sort((a, b) => a.screenX - b.screenX);
 
-    // Build the combined string, inserting spaces between items that have a gap
+    const BULLET = ' • ';
+    const BULLET_CHARS = /^[•·●◦]\s*$/;
+    const BULLET_GAP_MIN = 0.2;
+    const BULLET_GAP_MAX = 2;
+    const SPACE_GAP_MIN = 0.02;  // any tiny gap gets a separator to prevent concatenation
+
     let fullStr = '';
     items.forEach((item, i) => {
       if (i > 0) {
         const prev = items[i - 1];
         const gap = item.screenX - (prev.screenX + prev.screenWidth);
-        if (gap > item.fontSize * 0.15) {
+        const gapRatio = gap / item.fontSize;
+        const prevIsBullet = BULLET_CHARS.test(prev.str.trim());
+        const currIsBullet = BULLET_CHARS.test(item.str.trim());
+
+        if (gapRatio > SPACE_GAP_MIN) {
+          if (!prevIsBullet && !currIsBullet &&
+              gapRatio >= BULLET_GAP_MIN && gapRatio <= BULLET_GAP_MAX) {
+            fullStr += BULLET;
+          } else {
+            fullStr += ' ';
+          }
+        } else if (gap > 0) {
+          // Tiny but positive gap: add space to keep items separate (e.g. number + email)
           fullStr += ' ';
         }
       }
       fullStr += item.str;
     });
+
+    // Fix concatenated contact info when PDF gives one run (no gaps) or gaps are missed
+    fullStr = insertContactBullets(fullStr);
 
     const first = items[0];
     const last = items[items.length - 1];
