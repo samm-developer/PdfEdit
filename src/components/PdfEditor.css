@@ -66,14 +66,12 @@
 .text-item {
   position: absolute;
   pointer-events: auto;
-  color: transparent;
   background: transparent;
   border: 1.5px solid transparent;
   border-radius: 2px;
   outline: none;
   cursor: text;
   white-space: pre;
-  font-family: sans-serif;
   padding: 0 1px;
   transition: border-color 0.15s ease, background 0.15s ease;
   box-sizing: border-box;
@@ -87,19 +85,17 @@
   background: rgba(108, 92, 231, 0.06);
 }
 
-/* Active (focused / editing) state */
+/* Active (focused / editing) state - color set inline from PDF font */
 .text-item.active {
-  color: #1a1a2e;
   background: rgba(255, 255, 255, 0.92);
   border-color: #6c5ce7;
   box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.25), 0 2px 8px rgba(0,0,0,0.12);
   z-index: 10;
 }
 
-/* Edited indicator + visible text so user can see their changes */
+/* Edited indicator + visible text - font/color preserved from PDF via inline style */
 .text-item.edited {
   border-left: 3px solid #00b894;
-  color: #1a1a2e !important;
   background: rgba(255, 255, 255, 0.92) !important;
 }
 

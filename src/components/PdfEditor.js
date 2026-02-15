@@ -32,6 +32,7 @@ const PdfEditor = ({ pdfData, fileName, onBack }) => {
   const allPagesTextRef = useRef({});
   const pendingEditRef = useRef({}); // { [itemId]: newText } — sync store for blur→render gap
   const editVersionRef = useRef({}); // { [itemId]: number } — force remount when content changes
+  const pageColorsRef = useRef({}); // { pageNum: { itemId: '#rrggbb' } } — sampled from canvas
 
   // ──────────────────────────────
   //  Load PDF & extract all text
@@ -196,6 +197,7 @@ const PdfEditor = ({ pdfData, fileName, onBack }) => {
     const first = items[0];
     const last = items[items.length - 1];
     const maxFont = Math.max(...items.map((i) => i.fontSize));
+    const dominantFont = first.fontName || 'Helvetica';
 
     return {
       id: `line-${lineIndex}`,
@@ -208,8 +210,20 @@ const PdfEditor = ({ pdfData, fileName, onBack }) => {
       pdfX: first.pdfX,
       pdfY: first.pdfY,
       pdfFontSize: first.pdfFontSize,
+      fontName: dominantFont,
       items, // keep originals for precise PDF modification
     };
+  };
+
+  // Map PDF font name to CSS for preserving original styling
+  const getFontStyle = (fontName, fontSize, sampledColor) => {
+    const n = (fontName || '').toLowerCase();
+    let fontFamily = 'Helvetica, Arial, sans-serif';
+    if (n.includes('times') || n.includes('serif')) fontFamily = 'Times New Roman, Times, serif';
+    else if (n.includes('courier') || n.includes('mono')) fontFamily = 'Courier New, monospace';
+    const fontWeight = n.includes('bold') ? 'bold' : 'normal';
+    const color = sampledColor || (fontSize < 14 ? '#555' : '#1a1a2e');
+    return { fontFamily, fontWeight, color };
   };
 
   // ──────────────────────────────
@@ -234,8 +248,29 @@ const PdfEditor = ({ pdfData, fileName, onBack }) => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, viewport: hiResViewport }).promise;
 
-      // Load text overlay for this page
-      setTextItems(allPagesTextRef.current[pageNum] || []);
+      // Sample text colors from the rendered canvas
+      const items = allPagesTextRef.current[pageNum] || [];
+      const colors = {};
+      const s = RENDER_SCALE;
+      for (const item of items) {
+        const cx = Math.min(
+          Math.floor((item.screenX + 4) * s),
+          canvas.width - 1
+        );
+        const cy = Math.min(
+          Math.floor((item.screenY + item.screenHeight * 0.4) * s),
+          canvas.height - 1
+        );
+        const px = ctx.getImageData(Math.max(0, cx), Math.max(0, cy), 1, 1).data;
+        const r = px[0], g = px[1], b = px[2];
+        const hex = '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
+        if (r < 250 || g < 250 || b < 250) {
+          colors[item.id] = hex;
+        }
+      }
+      pageColorsRef.current[pageNum] = colors;
+
+      setTextItems(items);
       setActiveItemId(null);
     },
     [pdfDoc]
@@ -475,6 +510,8 @@ const PdfEditor = ({ pdfData, fileName, onBack }) => {
                 const hasEdit = editedTexts[currentPage]?.[item.id] !== undefined ||
                   pendingEditRef.current[item.id] !== undefined;
                 const displayText = getDisplayText(item);
+                const sampledColor = pageColorsRef.current[currentPage]?.[item.id];
+                const fontStyle = getFontStyle(item.fontName, item.fontSize, sampledColor);
                 return (
                   <div
                     key={`${item.id}-${editVersionRef.current[item.id] ?? 0}`}
@@ -486,6 +523,9 @@ const PdfEditor = ({ pdfData, fileName, onBack }) => {
                       minHeight: `${item.screenHeight}px`,
                       fontSize: `${item.fontSize}px`,
                       lineHeight: `${item.screenHeight}px`,
+                      fontFamily: fontStyle.fontFamily,
+                      fontWeight: fontStyle.fontWeight,
+                      color: hasEdit || isActive ? fontStyle.color : 'transparent',
                     }}
                     contentEditable
                     suppressContentEditableWarning
