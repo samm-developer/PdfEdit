@@ -1,0 +1,156 @@
+.pdf-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #14141e;
+  overflow: hidden;
+}
+
+/* ── Tip bar ── */
+.tip-bar {
+  text-align: center;
+  padding: 8px 16px;
+  background: rgba(108, 92, 231, 0.12);
+  border-bottom: 1px solid rgba(108, 92, 231, 0.2);
+  color: #a29bfe;
+  font-size: 0.82rem;
+  font-weight: 500;
+  flex-shrink: 0;
+  letter-spacing: 0.2px;
+}
+
+/* ── Workspace ── */
+.editor-workspace {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.page-scroll-area {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(108, 92, 231, 0.04) 0%, transparent 60%),
+    #14141e;
+}
+
+/* ── Page container ── */
+.pdf-page-container {
+  position: relative;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.04);
+  border-radius: 4px;
+  flex-shrink: 0;
+  background: white;
+}
+
+.pdf-canvas {
+  display: block;
+  border-radius: 4px;
+}
+
+/* ── Text overlay ── */
+.text-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.text-item {
+  position: absolute;
+  pointer-events: auto;
+  color: transparent;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 2px;
+  outline: none;
+  cursor: text;
+  white-space: pre;
+  font-family: sans-serif;
+  padding: 0 1px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  box-sizing: border-box;
+  word-break: keep-all;
+  overflow: visible;
+}
+
+/* Hover state: subtle border so user knows it's clickable */
+.text-item:hover {
+  border-color: rgba(108, 92, 231, 0.45);
+  background: rgba(108, 92, 231, 0.06);
+}
+
+/* Active (focused / editing) state */
+.text-item.active {
+  color: #1a1a2e;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #6c5ce7;
+  box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.25), 0 2px 8px rgba(0,0,0,0.12);
+  z-index: 10;
+}
+
+/* Edited indicator + visible text so user can see their changes */
+.text-item.edited {
+  border-left: 3px solid #00b894;
+  color: #1a1a2e !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+}
+
+.text-item.edited:not(.active) {
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Loading ── */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 20, 30, 0.92);
+  z-index: 50;
+  gap: 20px;
+}
+
+.loading-overlay p {
+  color: #a0a0c0;
+  font-size: 0.95rem;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(108, 92, 231, 0.2);
+  border-top-color: #6c5ce7;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Scrollbar ── */
+.page-scroll-area::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.page-scroll-area::-webkit-scrollbar-track {
+  background: #1a1a2e;
+}
+.page-scroll-area::-webkit-scrollbar-thumb {
+  background: #2a2a4e;
+  border-radius: 5px;
+}
+.page-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: #3a3a6e;
+}

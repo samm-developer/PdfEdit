@@ -1,23 +1,29 @@
-import logo from './logo.svg';
+import React, { useState } from 'react';
+import UploadArea from './components/UploadArea';
+import PdfEditor from './components/PdfEditor';
 import './App.css';
 
 function App() {
+  const [pdfData, setPdfData] = useState(null);
+  const [fileName, setFileName] = useState('');
+
+  const handleFileSelect = (arrayBuffer, name) => {
+    setPdfData(arrayBuffer);
+    setFileName(name);
+  };
+
+  const handleBack = () => {
+    setPdfData(null);
+    setFileName('');
+  };
+
   return (
     <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+      {pdfData ? (
+        <PdfEditor pdfData={pdfData} fileName={fileName} onBack={handleBack} />
+      ) : (
+        <UploadArea onFileSelect={handleFileSelect} />
+      )}
     </div>
   );
 }
